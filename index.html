@@ -134,7 +134,7 @@ ul{list-style:none;padding:0}
 
 <script>
 /* Set this once to your Render address. Users never see or enter it. */
-const API = "https://twinscalp.onrender.com;
+const API = "https://YOUR-SERVICE.onrender.com";
 
 const $ = s => document.querySelector(s);
 const tg = window.Telegram && window.Telegram.WebApp;
@@ -155,137 +155,6 @@ async function api(path, method = "GET", body) {
   let r;
   try {
     r = await fetch(API + path, { method,
-      headers: { ...(token ? {Authorization: "Bearer " + token} : {}), ...(body ? {"Content-Type": "application/json"} : {}) },
-      body: body ? JSON.stringify(body) : undefined });
-  } catch (e) { throw new Error("Cannot reach the server. Try again in a moment."); }
-  let d = {}; try { d = await r.json(); } catch (e) {}
-  if (!r.ok) { const er = new Error(d.detail || d.error || "Server answered " + r.status); er.status = r.status; throw er; }
-  return d;
-}
-
-const money = v => (v < 0 ? "−" : "") + Math.abs(v).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
-const signed = v => (v < 0 ? "−" : "+") + Math.abs(v).toFixed(2);
-function tween(el, to, fmt) {
-  const from = shown[el.id] ?? to, t0 = performance.now();
-  (function f(n) { const k = Math.min(1, (n - t0) / 450); el.textContent = fmt(from + (to - from) * k);
-    if (k < 1) requestAnimationFrame(f); else shown[el.id] = to; })(t0);
-}
-
-function render(s) {
-  candles = s.candles || []; instr = s.instrument || ""; tf = s.timeframe || "";
-  $("#dl_login").textContent = s.login; $("#dl_srv").textContent = s.server;
-  const cur = s.currency ? " " + s.currency : "";
-  if (typeof s.equity === "number") tween($("#eq"), s.equity, v => money(v) + cur);
-  if (typeof s.balance === "number") tween($("#bal"), s.balance, money);
-  tween($("#pnl"), Number(s.pnl_today) || 0, signed);
-  $("#op").textContent = s.open_pairs ?? "—"; $("#pt").textContent = s.pairs_today ?? "—";
-  const used = Number(s.daily_loss_pct) || 0, max = Number(s.max_daily_loss_pct) || 0;
-  $("#dlp").textContent = used.toFixed(1) + "%" + (max ? " of " + max + "%" : "");
-  $("#dlbar").style.width = (max ? Math.min(100, used / max * 100) : 0) + "%";
-  $("#pill").className = "pill" + (s.running ? " on" : ""); $("#state").textContent = s.running ? "Trading" : "Paused";
-  const ul = $("#trades"); ul.replaceChildren();
-  const tr = s.trades || [];
-  if (!tr.length) { const li = document.createElement("li"); li.className = "empty"; li.textContent = "No open trades. The bot opens one when its entry rules pass."; ul.append(li); }
-  tr.forEach(t => {
-    const li = document.createElement("li"), a = document.createElement("div"), b = document.createElement("span"),
-          c = document.createElement("strong"), d = document.createElement("small"), p = Number(t.pnl) || 0;
-    a.textContent = t.symbol + " " + t.side + " " + t.lots;
-    b.className = "badge" + (t.state === "releasing" ? " rel" : t.state === "manual" ? " man" : ""); b.textContent = t.label || ({releasing: "Locked", manual: "Manual"}[t.state] || "Holding");
-    c.textContent = signed(p); d.textContent = "Open for " + Math.round(t.age_s || 0) + " seconds";
-    li.append(a, b, c, d); ul.append(li);
-  });
-  const lg = $("#log"), first = !seen.size;
-  (s.log || []).slice(-30).forEach(e => {
-    const id = e.t + "|" + e.msg; if (seen.has(id)) return; seen.add(id);
-    const li = document.createElement("li"), tm = document.createElement("time");
-    tm.textContent = new Date(e.t * 1000).toLocaleTimeString(); li.append(tm, document.createTextNode(e.msg));
-    if (!first) li.className = "in"; lg.prepend(li);
-  });
-  while (lg.children.length > 40) lg.lastChild.remove();
-}
-
-async function poll() {
-  clearTimeout(timer);
-  try {
-    const s = await api("/api/status");
-    if (s.state === "ready") { view("vDash"); render(s); }
-    else if (s.state === "error") { drop(); view("vLogin"); msg(s.link, true); return; }
-    else { view("vWait"); $("#wlink").textContent = s.link; }
-  } catch (e) {
-    if (e.status === 401) { drop(); view("vLogin"); msg("Session ended. Please log in again.", true); return; }
-    $("#dmsg").textContent = e.message; $("#wlink").textContent = e.message;
-  }
-  timer = setTimeout(poll, 2000);
-}
-
-$("#f").addEventListener("submit", async e => {
-  e.preventDefault();
-  $("#btn").disabled = true; msg("");
-  try {
-    const d = await api("/api/connect", "POST", { account_id: $("#acc").value.trim(), api_key: $("#apikey").value.trim(), private_key: $("#pkey").value, gateway: $("#gw").value.trim() });
-    try { ["acc","apikey","gw"].forEach(k => localStorage.setItem("ts_" + k, $("#" + k).value.trim())); localStorage.setItem("ts_token", d.token); } catch (e) {}
-    $("#pkey").value = ""; token = d.token; view("vWait"); poll();
-  } catch (err) { msg(err.message, true); }
-  $("#btn").disabled = false;
-});
-
-async function act(path, ok) {
-  try { const r = await api(path, "POST"); $("#dmsg").textContent = r.message || ok; poll(); }
-  catch (e) { $("#dmsg").textContent = e.message; }
-}
-$("#start").onclick = () => act("/api/start", "Bot started.");
-$("#pause").onclick = () => act("/api/pause", "Bot paused. Open trades stay open.");
-let armed = false;
-$("#close").onclick = e => {
-  const b = e.currentTarget;
-  if (!armed) { armed = true; b.textContent = "Tap to confirm"; setTimeout(() => { armed = false; b.textContent = "Close all"; }, 3000); return; }
-  armed = false; b.textContent = "Close all"; act("/api/close-all", "Closing every open trade.");
-};
-$("#out").onclick = async () => {
-  try { await api("/api/logout", "POST"); } catch (e) {}
-  clearTimeout(timer); drop(); seen.clear(); view("vLogin"); msg("");
-};
-
-/* Live candlestick chart */
-const cv = $("#cv"), cx = cv.getContext("2d"), still = matchMedia("(prefers-reduced-motion:reduce)").matches;
-let W = 0, H = 0, candles = [], instr = "", tf = "";
-function fit() { const d = devicePixelRatio || 1; W = cv.clientWidth; H = cv.clientHeight; cv.width = W * d; cv.height = H * d; cx.setTransform(d, 0, 0, d, 0, 0); }
-addEventListener("resize", fit);
-function draw(now) {
-  cx.clearRect(0, 0, W, H);
-  cx.strokeStyle = "rgba(255,106,0,.08)"; cx.lineWidth = 1;
-  for (let y = 0; y < H; y += 44) { cx.beginPath(); cx.moveTo(0, y); cx.lineTo(W, y); cx.stroke(); }
-  const n = candles.length;
-  if (n) {
-    const hi = Math.max(...candles.map(c => c[1])), lo = Math.min(...candles.map(c => c[2])), r = (hi - lo) || 1, w = W / n;
-    const Y = p => 24 + (hi - p) / r * (H - 48);
-    candles.forEach((c, i) => {
-      const x = i * w + w / 2, up = c[3] >= c[0];
-      cx.strokeStyle = cx.fillStyle = up ? "#ff6a00" : "#cfc7bb";
-      cx.beginPath(); cx.moveTo(x, Y(c[1])); cx.lineTo(x, Y(c[2])); cx.stroke();
-      cx.globalAlpha = up ? 1 : .6;
-      cx.fillRect(x - w * .32, Y(Math.max(c[0], c[3])), w * .64, Math.max(1, Math.abs(Y(c[0]) - Y(c[3]))));
-      cx.globalAlpha = 1;
-    });
-    const last = candles[n - 1][3], y = Y(last);
-    cx.setLineDash([4, 6]); cx.strokeStyle = "rgba(255,106,0,.6)"; cx.beginPath(); cx.moveTo(0, y); cx.lineTo(W, y); cx.stroke(); cx.setLineDash([]);
-    cx.fillStyle = "#ff6a00"; cx.font = "600 13px 'Chakra Petch',sans-serif"; cx.textAlign = "right"; cx.fillText(last.toFixed(2), W - 6, y - 6);
-    if (!still) { cx.beginPath(); cx.arc((n - .5) * w, y, 3 + 2 * Math.sin(now / 250), 0, 7); cx.fillStyle = "#ffa04d"; cx.fill(); }
-  } else {
-    cx.setLineDash([4, 7]); cx.strokeStyle = "rgba(255,106,0,.4)"; cx.beginPath(); cx.moveTo(0, H / 2); cx.lineTo(W, H / 2); cx.stroke(); cx.setLineDash([]);
-  }
-  cx.fillStyle = "#8d857a"; cx.font = "13px 'Chakra Petch',sans-serif"; cx.textAlign = "left";
-  cx.fillText(instr ? instr + " · " + tf : "Waiting for candles…", 10, 16);
-  if (!still) { const x = ((now / 2600) % 1) * (W + 80) - 40, g = cx.createLinearGradient(x - 70, 0, x, 0); g.addColorStop(0, "rgba(255,106,0,0)"); g.addColorStop(1, "rgba(255,106,0,.2)"); cx.fillStyle = g; cx.fillRect(x - 70, 0, 70, H); }
-  requestAnimationFrame(draw);
-}
-requestAnimationFrame(draw);
-
-if (token) { view("vWait"); poll(); } else view("vLogin");
-</script>
-</body>
-</html>
-method,
       headers: { ...(token ? {Authorization: "Bearer " + token} : {}), ...(body ? {"Content-Type": "application/json"} : {}) },
       body: body ? JSON.stringify(body) : undefined });
   } catch (e) { throw new Error("Cannot reach the server. Try again in a moment."); }
