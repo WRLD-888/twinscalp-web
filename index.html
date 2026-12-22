@@ -198,7 +198,7 @@ async function api(path, method = "GET", body) {
     r = await fetch(API + path, { method,
       headers: { ...(token ? {Authorization: "Bearer " + token} : {}), ...(body ? {"Content-Type": "application/json"} : {}) },
       body: body ? JSON.stringify(body) : undefined });
-  } catch (e) { throw new Error("Cannot reach the server. Try again in a moment."); }
+  } catch (e) { throw new Error("Cannot reach " + new URL(API).host + ". Check in Render that the service shows Live (it may be restarting), and that FRONTEND_ORIGIN there is " + location.origin + "."); }
   let d = {}; try { d = await r.json(); } catch (e) {}
   if (!r.ok) { const er = new Error(d.detail || d.error || "Server answered " + r.status); er.status = r.status; throw er; }
   return d;
