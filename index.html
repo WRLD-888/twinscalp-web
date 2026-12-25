@@ -3,121 +3,158 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>TwinScalp</title>
+<meta name="theme-color" content="#0B1620">
+<title>Kestrel</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--b:#2f7bff;--b2:#8ab4ff;--ink:#fff;--dim:#94a3b8;--line:rgba(47,123,255,.3)}
+/* Palette taken from a kestrel: night slate, feather cream, gold eye-ring, slate-blue wing. Gains sea-glass, losses rufous. */
+:root{color-scheme:dark;--ink:#0B1620;--deep:#12222F;--deep2:#182C3B;--line:rgba(127,163,192,.2);--cream:#F2EBDD;--dim:#8EA2B5;--gold:#F2B84B;--gold2:#FFD27A;--slate:#7FA3C0;--gain:#4FD1A5;--loss:#E4694A;
+--display:"Bricolage Grotesque","Instrument Sans",system-ui,sans-serif;--body:"Instrument Sans",system-ui,sans-serif}
 *{box-sizing:border-box;margin:0}
 [hidden]{display:none!important}
-html,body{background:#000;color:var(--ink);font:500 16px/1.45 "Chakra Petch",system-ui,sans-serif}
-body::before{content:"";position:fixed;inset:-20%;z-index:-1;background:radial-gradient(40% 30% at 78% 6%,rgba(47,123,255,.24),transparent 70%),radial-gradient(35% 30% at 6% 94%,rgba(47,123,255,.12),transparent 70%);animation:drift 14s ease-in-out infinite alternate}
-@keyframes drift{to{transform:translate(-6%,4%) scale(1.12)}}
-.wrap{max-width:480px;margin:auto;padding:max(24px,env(safe-area-inset-top)) 16px max(36px,env(safe-area-inset-bottom))}
-.logo{display:flex;justify-content:center;align-items:center;gap:12px;font-size:26px;font-weight:700;letter-spacing:.08em;color:#fff;text-shadow:0 0 24px rgba(47,123,255,.7)}
-.twin{position:relative;width:34px;height:22px}
-.twin i{position:absolute;top:0;width:22px;height:22px;border-radius:50%;border:2px solid var(--b);animation:orbit 3s ease-in-out infinite alternate}
-.twin i+i{left:12px;border-color:#fff;background:rgba(255,255,255,.18);animation-direction:alternate-reverse}
-@keyframes orbit{to{transform:translateX(-5px)}}
-h2{text-align:center;font-size:15px;font-weight:600;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:16px 0;margin:22px 0 0}
-.row{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);min-height:56px;transition:border-color .25s;animation:rise .6s both;animation-delay:calc(var(--i,0)*80ms)}
-@keyframes rise{from{opacity:0;transform:translateY(14px)}}
-.row:focus-within{border-color:var(--b);box-shadow:0 1px 0 var(--b)}
+html,body{background:var(--ink);color:var(--cream);font:400 16px/1.5 var(--body)}
+body::before{content:"";position:fixed;inset:-20%;z-index:-1;background:radial-gradient(42% 30% at 85% 4%,rgba(242,184,75,.10),transparent 70%),radial-gradient(40% 32% at 4% 96%,rgba(127,163,192,.13),transparent 70%);animation:drift 18s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate(-5%,3%) scale(1.1)}}
+.wrap{max-width:480px;margin:auto;padding:max(20px,env(safe-area-inset-top)) 16px max(36px,env(safe-area-inset-bottom))}
+.up{color:var(--gain)}.dn{color:var(--loss)}
+
+/* Brand */
+.brand{display:flex;align-items:center;gap:11px}
+.mark{width:38px;height:38px;flex:none}
+.mark path{stroke-dasharray:1;stroke-dashoffset:1;animation:draw .9s .15s cubic-bezier(.3,.7,.2,1) forwards}
+.mark path+path{animation-delay:.35s}.mark path+path+path{animation-delay:.5s}
+@keyframes draw{to{stroke-dashoffset:0}}
+.word{font:700 24px/1 var(--display);letter-spacing:-.01em}
+.sub{font-size:12px;color:var(--dim);margin-top:3px}
+.hero{display:flex;flex-direction:column;align-items:center;gap:6px;padding-top:34px}
+.hero .mark{width:62px;height:62px}.hero .word{font-size:34px}
+
+/* Login */
+h2{font:600 17px/1.3 var(--display);text-align:center;margin:30px 0 4px}
+.lead{text-align:center;color:var(--dim);font-size:14px;margin-bottom:6px}
+form{animation:fade .6s .2s both}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}}
+.row{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);min-height:56px;transition:border-color .2s}
+.row:focus-within{border-color:var(--gold)}
 .row label{color:var(--dim)}
-.row input,.row select{background:transparent;border:0;outline:0;color:#fff;font:inherit;flex:1;min-width:0;padding:15px 0;text-align:right;-webkit-appearance:none;appearance:none}
+.row input,.row select{background:transparent;border:0;outline:0;color:var(--cream);font:inherit;flex:1;min-width:0;padding:15px 0;text-align:right;-webkit-appearance:none;appearance:none}
 .row.left input{text-align:left}
-.row select option{background:#0a0f1a;color:#fff}
-button{font:inherit;color:#fff;background:transparent;border:1px solid var(--b);border-radius:12px;padding:13px 8px;font-weight:600;cursor:pointer;transition:transform .12s,background .2s}
-button:active{transform:scale(.95)}
-button:hover{background:rgba(47,123,255,.18)}
+.row input::placeholder{color:var(--dim)}
+.row select option{background:var(--deep);color:var(--cream)}
+button{font:600 15px var(--body);color:var(--cream);background:transparent;border:1px solid var(--line);border-radius:12px;padding:12px 10px;cursor:pointer;transition:transform .12s,background .2s,border-color .2s}
+button:hover{background:rgba(127,163,192,.1);border-color:rgba(127,163,192,.4)}
+button:active{transform:scale(.97)}
 button:disabled{opacity:.5}
-button.go{color:#fff;font-weight:700;letter-spacing:.06em;border:0;background:linear-gradient(100deg,var(--b) 40%,#7fb0ff 50%,var(--b) 60%) 0 0/250% 100%;animation:sheen 3.5s linear infinite}
-@keyframes sheen{to{background-position:-150% 0}}
-#btn{width:100%;height:50px;border-radius:25px;margin-top:28px}
-:focus-visible{outline:2px solid var(--b2);outline-offset:2px}
-#msg,#dmsg{min-height:22px;text-align:center;font-size:14px;margin-top:14px;color:var(--b2)}
-#msg.err{color:#ff8a8a}
-.note{text-align:center;color:var(--dim);font-size:13px;margin-top:20px}
-.ring{width:64px;height:64px;border-radius:50%;border:3px solid rgba(47,123,255,.2);border-top-color:var(--b);animation:spin 1s linear infinite;margin:70px auto 20px;box-shadow:0 0 30px rgba(47,123,255,.3)}
+button.go{color:var(--ink);background:var(--gold);border-color:var(--gold)}
+button.go:hover{background:var(--gold2);border-color:var(--gold2)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#btn{width:100%;height:50px;border-radius:14px;margin-top:26px;font-size:16px}
+#msg,#dmsg{min-height:22px;text-align:center;font-size:14px;margin-top:14px;color:var(--gold2)}
+#msg.err{color:var(--loss)}
+.note{text-align:center;color:var(--dim);font-size:13px;margin-top:18px}
+.ring{width:56px;height:56px;border-radius:50%;border:3px solid rgba(127,163,192,.2);border-top-color:var(--gold);animation:spin 1s linear infinite;margin:64px auto 20px}
 @keyframes spin{to{transform:rotate(360deg)}}
 .wait{text-align:center;color:var(--dim)}
-.top{display:flex;justify-content:space-between;align-items:center;margin:20px 0 14px}
-.top small{color:var(--dim);display:block}
-.pill{display:flex;align-items:center;gap:8px;font-size:14px;border:1px solid var(--line);padding:6px 12px;border-radius:99px}
-.dot{width:9px;height:9px;border-radius:50%;background:var(--dim)}
-.on .dot{background:var(--b);animation:pulse 1.6s infinite}
-@keyframes pulse{from{box-shadow:0 0 0 0 rgba(47,123,255,.8)}to{box-shadow:0 0 0 12px rgba(47,123,255,0)}}
-.hero{border:1px solid var(--line);border-radius:20px;padding:18px;animation:rise .6s both}
-.hero small,.lbl{color:var(--dim);font-size:14px}
-.big{font-size:42px;font-weight:700;color:#fff;text-shadow:0 0 28px rgba(47,123,255,.6);font-variant-numeric:tabular-nums;line-height:1.1}
-.bar2{display:flex;gap:10px;align-items:center;margin:14px 0 10px;position:relative}
-#symBtn{flex:1;display:flex;justify-content:space-between;align-items:center;padding:10px 14px;text-align:left}
-#tfBtn{padding:10px 14px;white-space:nowrap}
-.menu{position:absolute;top:calc(100% + 6px);z-index:5;display:flex;flex-direction:column;background:#05080f;border:1px solid var(--b);border-radius:14px;padding:6px;box-shadow:0 12px 40px rgba(47,123,255,.35);animation:pop .16s ease-out}
-@keyframes pop{from{opacity:0;transform:translateY(-6px) scale(.97)}}
+
+/* Dashboard */
+.head{display:flex;justify-content:space-between;align-items:center;margin:4px 0 16px}
+.chips{display:flex;gap:8px;align-items:center}
+.chip{font-size:13px;border:1px solid var(--line);border-radius:99px;padding:4px 11px;display:flex;align-items:center;gap:7px;color:var(--dim)}
+.chip.paper{color:var(--gold);border-color:rgba(242,184,75,.5)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--dim)}
+.run .dot{background:var(--gain);animation:pulse 1.8s infinite}
+.run{color:var(--cream)}
+@keyframes pulse{from{box-shadow:0 0 0 0 rgba(79,209,165,.7)}to{box-shadow:0 0 0 10px rgba(79,209,165,0)}}
+.eq{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:14px}
+.eq small,.lbl{display:block;color:var(--dim);font-size:13px}
+.big{font:700 36px/1.05 var(--display);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.today{font:600 18px var(--display);font-variant-numeric:tabular-nums;text-align:right}
+.bar2{display:flex;gap:10px;position:relative}
+.sel{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;background:var(--deep);border-color:var(--line)}
+#symBtn{flex:1;text-align:left}
+.chev{width:10px;height:10px;border-right:2px solid var(--dim);border-bottom:2px solid var(--dim);transform:rotate(45deg) translateY(-2px);flex:none}
+.menu{position:absolute;top:calc(100% + 6px);z-index:6;display:flex;flex-direction:column;background:var(--deep);border:1px solid rgba(127,163,192,.4);border-radius:14px;padding:6px;box-shadow:0 16px 40px rgba(0,0,0,.5);animation:pop .16s ease-out}
+@keyframes pop{from{opacity:0;transform:translateY(-6px) scale(.98)}}
 #tfMenu{right:0;min-width:120px}
 #symMenu{left:0;right:0;max-height:60vh;overflow-y:auto}
 .menu button{border:0;text-align:left;padding:10px 12px;border-radius:9px}
-.menu button.act{background:var(--b)}
-.srow{display:flex;align-items:center;gap:6px;border-radius:9px}
+.menu button.act{background:var(--gold);color:var(--ink)}
+.srow{display:flex;align-items:center;gap:8px;border-radius:9px}
+.srow.cur{background:rgba(127,163,192,.14)}
 .srow .pick{flex:1;display:flex;flex-direction:column;gap:0}
-.srow .pick small{color:var(--dim);font-size:12px}
-.srow.cur{background:rgba(47,123,255,.18)}
-.srow .dir{font-size:12px;color:var(--b2);margin-right:2px}
-.sw{position:relative;width:46px;height:26px;padding:0;border-radius:99px;border:1px solid var(--line);background:#0a0f1a;flex:0 0 auto;margin-right:6px}
+.srow .pick small{color:var(--dim);font-size:12px;font-weight:400}
+.srow .sg{font-size:12px;font-weight:600;color:var(--dim)}
+.sw{position:relative;width:46px;height:26px;padding:0;border-radius:99px;border:1px solid var(--line);background:var(--ink);flex:none;margin-right:6px}
 .sw::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--dim);transition:transform .2s,background .2s}
-.sw[aria-pressed="true"]{background:var(--b);border-color:var(--b)}
-.sw[aria-pressed="true"]::after{transform:translateX(20px);background:#fff}
+.sw[aria-pressed="true"]{background:var(--gold);border-color:var(--gold)}
+.sw[aria-pressed="true"]::after{transform:translateX(20px);background:var(--ink)}
 .mhint{color:var(--dim);font-size:12px;padding:6px 12px 8px}
-.card{border:1px solid var(--line);border-radius:18px;margin-top:12px;overflow:hidden;animation:rise .6s both}
-.ch{display:flex;align-items:baseline;gap:8px;padding:12px 14px 0;flex-wrap:wrap}
-.ch b{font-size:18px}
-.ch .sub{color:var(--dim);font-size:13px}
-.ch .px{margin-left:auto;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
-.tag{font-size:12px;border:1px solid var(--b);color:var(--b2);border-radius:8px;padding:1px 7px}
-.tag.off{border-color:var(--line);color:var(--dim)}
-canvas{display:block;width:100%;height:270px}
-.grid{display:grid;grid-template-columns:1fr 1fr;margin:16px 0;border-top:1px solid var(--line)}
-.grid div{padding:14px 4px;border-bottom:1px solid var(--line)}
+.card{border:1px solid var(--line);border-radius:18px;margin-top:12px;overflow:hidden;background:linear-gradient(180deg,rgba(24,44,59,.55),rgba(11,22,32,0))}
+.ch{display:flex;align-items:baseline;gap:8px;padding:14px 16px 0;flex-wrap:wrap}
+.ch b{font:700 19px var(--display)}
+.ch .pair{color:var(--dim);font-size:13px}
+.ch .px{margin-left:auto;font:600 20px var(--display);font-variant-numeric:tabular-nums}
+.tag{font-size:12px;border:1px solid var(--line);color:var(--dim);border-radius:8px;padding:0 7px}
+.tag.on{color:var(--gold);border-color:rgba(242,184,75,.5)}
+.cwrap{position:relative}
+canvas{display:block;width:100%;height:290px}
+#reload{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);padding:9px 18px}
+.grid{display:grid;grid-template-columns:1fr 1fr;margin:16px 0 14px;border-top:1px solid var(--line)}
+.grid div{padding:13px 4px;border-bottom:1px solid var(--line)}
 .grid div:nth-child(odd){border-right:1px solid var(--line);padding-right:12px}
 .grid div:nth-child(even){padding-left:16px}
-.grid b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
-.bar{height:6px;border-radius:6px;background:rgba(47,123,255,.18);margin-top:8px;overflow:hidden}
-.bar i{display:block;height:100%;width:0;background:var(--b);transition:width .8s cubic-bezier(.2,.8,.2,1)}
-.ctl{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:10px}
-#info{min-height:20px;text-align:center;color:var(--dim);font-size:14px;margin-top:10px}
-h3{font-size:18px;margin:22px 0 8px}
+.grid b{display:block;font:600 21px var(--display);font-variant-numeric:tabular-nums}
+.grid small{color:var(--dim);font-size:12px}
+.ctl{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:10px}
+.ctl .armed{border-color:var(--loss);color:var(--loss)}
+#info{min-height:20px;text-align:center;color:var(--dim);font-size:14px;margin-top:12px}
+h3{font:600 18px var(--display);margin:24px 0 8px}
 ul{list-style:none;padding:0}
-#trades li{display:grid;grid-template-columns:1fr auto auto;gap:4px 12px;padding:12px 0;border-bottom:1px solid var(--line);align-items:center}
-#trades small{grid-column:1/-1;color:var(--dim)}
-.badge{font-size:13px;border:1px solid var(--b);border-radius:8px;padding:2px 8px;color:var(--b2)}
-.badge.rel{background:var(--b);color:#fff;animation:blink 1s infinite alternate}
-.badge.man{border-color:var(--dim);color:var(--dim)}
-@keyframes blink{to{opacity:.6}}
+#trades li{display:grid;grid-template-columns:1fr auto auto;gap:3px 12px;padding:12px 0;border-bottom:1px solid var(--line);align-items:center}
+#trades li small{grid-column:1/-1;color:var(--dim);font-size:13px;display:flex;gap:14px}
+.badge{font-size:12px;border:1px solid rgba(242,184,75,.5);border-radius:8px;padding:0 7px;color:var(--gold)}
 .empty{color:var(--dim);padding:10px 0}
-#log li{padding:7px 0;border-bottom:1px solid rgba(47,123,255,.14);font-size:14px;color:var(--dim)}
+#log li{padding:7px 0;border-bottom:1px solid rgba(127,163,192,.12);font-size:14px;color:var(--dim)}
 #log li.in{animation:slide .5s ease-out}
-#log time{color:var(--b2);margin-right:8px}
-@keyframes slide{from{opacity:0;transform:translateX(-14px);color:#fff}}
-#out{display:block;margin:26px auto 0;border-color:var(--line);color:var(--dim);padding:10px 22px}
-@media (prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
+#log time{color:var(--slate);margin-right:8px}
+@keyframes slide{from{opacity:0;transform:translateX(-12px);color:var(--cream)}}
+.foot{display:flex;justify-content:center;gap:12px;margin-top:26px}
+.foot button{color:var(--dim);padding:9px 16px;font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}.mark path{stroke-dashoffset:0}}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="kmark" viewBox="0 0 40 40">
+    <rect width="40" height="40" rx="11" fill="#12222F"/>
+    <rect x=".75" y=".75" width="38.5" height="38.5" rx="10.25" fill="none" stroke="rgba(127,163,192,.38)" stroke-width="1.5"/>
+  </symbol>
+</svg>
 <div class="wrap">
-  <div class="logo"><span class="twin"><i></i><i></i></span>TWINSCALP</div>
 
   <section id="vLogin" hidden>
+    <div class="hero">
+      <svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><use href="#kmark"/>
+        <path pathLength="1" d="M13 8.5V31.5" stroke="#F2B84B" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+        <rect x="9.5" y="15" width="7" height="11" rx="1.8" fill="#F2B84B"/>
+        <path pathLength="1" d="M18.5 21.5L28.5 10.5" stroke="#F2EBDD" stroke-width="3" stroke-linecap="round" fill="none"/>
+        <path pathLength="1" d="M18.5 21.5L29 32" stroke="#F2EBDD" stroke-width="3" stroke-linecap="round" fill="none" opacity=".85"/>
+      </svg>
+      <div class="word">Kestrel</div>
+      <div class="sub">Paper trading engine</div>
+    </div>
     <h2>Connect your Exness account</h2>
+    <p class="lead">Kestrel reads live prices from Exness and trades a virtual account. No orders are ever sent.</p>
     <form id="f" autocomplete="off">
-      <div class="row" style="--i:1"><label>Broker</label><select id="broker"></select></div>
-      <div class="row left" style="--i:2"><input id="acc" inputmode="numeric" pattern="[0-9]*" placeholder="Account number" required></div>
-      <div class="row left" style="--i:3"><input id="apikey" placeholder="API key" autocomplete="off" autocapitalize="off" required></div>
-      <div class="row left" style="--i:4"><input id="pkey" type="password" placeholder="Private key" autocomplete="off" required></div>
-      <div class="row left" style="--i:5"><input id="gw" placeholder="Gateway host" autocomplete="off" autocapitalize="off" required></div>
-      <button class="go" id="btn" type="submit">CONNECT</button>
+      <div class="row"><label>Broker</label><select id="broker"></select></div>
+      <div class="row left"><input id="acc" inputmode="numeric" pattern="[0-9]*" placeholder="Account number" required></div>
+      <div class="row left"><input id="apikey" placeholder="API key" autocomplete="off" autocapitalize="off" required></div>
+      <div class="row left"><input id="pkey" type="password" placeholder="Private key" autocomplete="off" required></div>
+      <div class="row left"><input id="gw" placeholder="Gateway host" autocomplete="off" autocapitalize="off" required></div>
+      <button class="go" id="btn" type="submit">Connect</button>
       <div id="msg" role="status" aria-live="polite"></div>
     </form>
     <p class="note">Your keys are sent securely to the server, held in memory only, and never kept in your browser.</p>
@@ -129,57 +166,74 @@ ul{list-style:none;padding:0}
   </section>
 
   <section id="vDash" hidden>
-    <div class="top">
-      <div><b id="dl_login">—</b><small id="dl_srv">—</small></div>
-      <div class="pill" id="pill"><span class="dot"></span><span id="state">Paused</span></div>
+    <div class="head">
+      <div class="brand">
+        <svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><use href="#kmark"/>
+          <path pathLength="1" d="M13 8.5V31.5" stroke="#F2B84B" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+          <rect x="9.5" y="15" width="7" height="11" rx="1.8" fill="#F2B84B"/>
+          <path pathLength="1" d="M18.5 21.5L28.5 10.5" stroke="#F2EBDD" stroke-width="3" stroke-linecap="round" fill="none"/>
+          <path pathLength="1" d="M18.5 21.5L29 32" stroke="#F2EBDD" stroke-width="3" stroke-linecap="round" fill="none" opacity=".85"/>
+        </svg>
+        <div><div class="word">Kestrel</div><div class="sub" id="dl_login">—</div></div>
+      </div>
+      <div class="chips">
+        <span class="chip paper">Paper</span>
+        <span class="chip" id="pill"><span class="dot"></span><span id="state">Paused</span></span>
+      </div>
     </div>
-    <div class="hero"><small>Equity</small><div class="big" id="eq">—</div></div>
+
+    <div class="eq">
+      <div><small>Equity</small><div class="big" id="eq">—</div></div>
+      <div><small style="text-align:right">Today</small><div class="today" id="pnl">—</div></div>
+    </div>
 
     <div class="bar2">
-      <button type="button" id="symBtn" aria-haspopup="true" aria-expanded="false"><span id="symName">Gold</span><span>▾</span></button>
-      <button type="button" id="tfBtn" aria-haspopup="true" aria-expanded="false">5m ▾</button>
+      <button type="button" class="sel" id="symBtn" aria-haspopup="true" aria-expanded="false"><span id="symName">Gold</span><span class="chev"></span></button>
+      <button type="button" class="sel" id="tfBtn" aria-haspopup="true" aria-expanded="false"><span id="tfName">5m</span><span class="chev"></span></button>
       <div class="menu" id="symMenu" role="menu" hidden></div>
       <div class="menu" id="tfMenu" role="menu" hidden></div>
     </div>
 
     <div class="card">
-      <div class="ch"><b id="c_name">Gold</b><span class="sub" id="c_pair">XAU / USD</span><span class="tag off" id="c_tag">Bot off</span><span class="px" id="c_px">—</span></div>
-      <canvas id="cv" aria-label="Live candlestick chart"></canvas>
+      <div class="ch"><b id="c_name">Gold</b><span class="pair" id="c_pair">XAU / USD</span><span class="tag" id="c_tag">Bot off</span><span class="px" id="c_px">—</span></div>
+      <div class="cwrap">
+        <canvas id="cv" aria-label="Live candlestick chart"></canvas>
+        <button type="button" class="go" id="reload" hidden>Reload chart</button>
+      </div>
     </div>
 
     <div class="grid">
-      <div><span class="lbl">Today</span><b id="pnl">—</b></div>
       <div><span class="lbl">Balance</span><b id="bal">—</b></div>
+      <div><span class="lbl">Realized</span><b id="real">—</b><small id="wl"></small></div>
       <div><span class="lbl">Open trades</span><b id="op">—</b></div>
-      <div><span class="lbl">Trades today</span><b id="pt">—</b></div>
-      <div style="grid-column:1/-1;border-right:0;padding-right:4px">
-        <span class="lbl">Daily loss limit used</span><b id="dlp">—</b>
-        <div class="bar"><i id="dlbar"></i></div>
-      </div>
+      <div><span class="lbl">Opened today</span><b id="pt">—</b></div>
     </div>
     <div class="ctl">
-      <button class="go" id="start" type="button">START BOT</button>
+      <button class="go" id="start" type="button">Start bot</button>
       <button id="pause" type="button">Pause</button>
       <button id="close" type="button">Close all</button>
     </div>
     <div id="dmsg" role="status" aria-live="polite"></div>
     <div id="info" aria-live="polite"></div>
-    <h3>Open trades</h3>
+    <h3>Open paper trades</h3>
     <ul id="trades"><li class="empty">Nothing to show yet.</li></ul>
     <h3>Activity</h3>
     <ul id="log"></ul>
     <p class="note" id="pers"></p>
-    <button id="out" type="button">Log out</button>
+    <div class="foot">
+      <button id="reset" type="button">Reset paper account</button>
+      <button id="out" type="button">Log out</button>
+    </div>
   </section>
 </div>
 
 <script>
 /* Set this once to your Render address. Users never see or enter it. */
-const API = "https://twinscalp-api.onrender.com";
+const API = "https://YOUR-SERVICE.onrender.com";
 
 const $ = s => document.querySelector(s);
 const tg = window.Telegram && window.Telegram.WebApp;
-if (tg) { try { tg.ready(); tg.expand(); } catch (e) {} }
+if (tg) { try { tg.ready(); tg.expand(); tg.setHeaderColor("#0B1620"); tg.setBackgroundColor("#0B1620"); } catch (e) {} }
 let token = "", timer = null, seen = new Set(), shown = {};
 try { token = localStorage.getItem("ts_token") || ""; } catch (e) {}
 
@@ -204,17 +258,18 @@ async function api(path, method = "GET", body) {
   return d;
 }
 
-const money = v => (v < 0 ? "−" : "") + Math.abs(v).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const nf = (v, d = 2) => Number(v).toLocaleString(undefined, {minimumFractionDigits: d, maximumFractionDigits: d});
+const money = v => (v < 0 ? "−" : "") + nf(Math.abs(v));
+const signed = v => (v < 0 ? "−" : "+") + nf(Math.abs(v));
 const dp = k => /jpy/.test(k) ? 3 : /^(xau|btc)/.test(k) ? 2 : 5;
-const price = (v, k) => v == null ? "—" : Number(v).toLocaleString(undefined, {minimumFractionDigits: dp(k), maximumFractionDigits: dp(k)});
-const signed = v => (v < 0 ? "−" : "+") + Math.abs(v).toFixed(2);
+function tint(el, v) { el.classList.toggle("up", v > 0); el.classList.toggle("dn", v < 0); }
 function tween(el, to, fmt) {
   const from = shown[el.id] ?? to, t0 = performance.now();
   (function f(n) { const k = Math.min(1, (n - t0) / 450); el.textContent = fmt(from + (to - from) * k);
     if (k < 1) requestAnimationFrame(f); else shown[el.id] = to; })(t0);
 }
 
-/* ---- Popup menus: timeframe, and instrument (tap a name to chart it, use the switch to let the bot trade it) ---- */
+/* ---- Popup menus: timeframe, and instrument (tap a name to chart it, use the switch to let the bot watch it) ---- */
 const TFL = {M1: "1m", M5: "5m", M15: "15m", M30: "30m", H1: "1h", H4: "4h", MN1: "1M"};
 const tfMenu = $("#tfMenu"), symMenu = $("#symMenu");
 Object.entries(TFL).forEach(([k, v]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = v; b.dataset.tf = k; b.setAttribute("role", "menuitem"); tfMenu.append(b); });
@@ -223,112 +278,138 @@ function toggle(menu, btn) { const open = menu.hidden; closeMenus(); menu.hidden
 $("#tfBtn").onclick = e => { e.stopPropagation(); toggle(tfMenu, $("#tfBtn")); };
 $("#symBtn").onclick = e => { e.stopPropagation(); toggle(symMenu, $("#symBtn")); };
 document.addEventListener("click", e => { if (!tfMenu.contains(e.target) && !symMenu.contains(e.target)) closeMenus(); });
+function clearChart() { chart.candles = []; waitSince = performance.now(); smooth = null; }
 tfMenu.onclick = async e => {
   const b = e.target.closest("button"); if (!b) return; closeMenus();
-  try { await api("/api/chart", "POST", { tf: b.dataset.tf }); chart.candles = []; poll(); } catch (er) { $("#dmsg").textContent = er.message; }
+  try { await api("/api/chart", "POST", { tf: b.dataset.tf }); clearChart(); poll(); } catch (er) { $("#dmsg").textContent = er.message; }
 };
 symMenu.onclick = async e => {
   const sw = e.target.closest(".sw"), pk = e.target.closest(".pick");
   try {
     if (sw) { const r = await api("/api/bot", "POST", { key: sw.dataset.key, on: sw.getAttribute("aria-pressed") !== "true" }); $("#dmsg").textContent = r.message; poll(); }
-    else if (pk) { closeMenus(); await api("/api/chart", "POST", { sym: pk.dataset.key }); chart.candles = []; poll(); }
+    else if (pk) { closeMenus(); await api("/api/chart", "POST", { sym: pk.dataset.key }); clearChart(); poll(); }
   } catch (er) { $("#dmsg").textContent = er.message; }
 };
 let builtMenu = false;
 function buildSymMenu(list) {
   symMenu.replaceChildren();
-  const hint = document.createElement("div"); hint.className = "mhint"; hint.textContent = "Tap a name to see its chart. Use the switch to let the bot trade it."; symMenu.append(hint);
+  const hint = document.createElement("div"); hint.className = "mhint"; hint.textContent = "Tap a name to see its chart. Use the switch to let the bot watch it."; symMenu.append(hint);
   list.forEach(s => {
     const row = document.createElement("div"); row.className = "srow"; row.dataset.key = s.key;
     const pk = document.createElement("button"); pk.type = "button"; pk.className = "pick"; pk.dataset.key = s.key;
     const nm = document.createElement("span"); nm.textContent = s.name; const sm = document.createElement("small"); sm.textContent = s.pair; pk.append(nm, sm);
-    const dr = document.createElement("span"); dr.className = "dir";
-    const sw = document.createElement("button"); sw.type = "button"; sw.className = "sw"; sw.dataset.key = s.key; sw.setAttribute("aria-label", "Bot trades " + s.name);
-    row.append(pk, dr, sw); symMenu.append(row);
+    const sg = document.createElement("span"); sg.className = "sg";
+    const sw = document.createElement("button"); sw.type = "button"; sw.className = "sw"; sw.dataset.key = s.key; sw.setAttribute("aria-label", "Bot watches " + s.name);
+    row.append(pk, sg, sw); symMenu.append(row);
   }); builtMenu = true;
 }
 
-/* ---- The chart: one live candlestick chart with your open trades and pending orders on it ---- */
-let chart = { key: "xauusd", name: "Gold", pair: "XAU / USD", candles: [], price: null }, trades = [], pending = [], tfNow = "M5";
+/* ---- The chart ---- */
+let chart = { key: "xauusd", name: "Gold", pair: "XAU / USD", candles: [], price: null, digits: 2 }, trades = [], tfNow = "M5";
+let waitSince = performance.now(), smooth = null;
 const cv = $("#cv"), cx = cv.getContext("2d"), still = matchMedia("(prefers-reduced-motion:reduce)").matches;
 let W = 0, H = 0;
 function fit() { const d = devicePixelRatio || 1; W = cv.clientWidth; H = cv.clientHeight; cv.width = W * d; cv.height = H * d; cx.setTransform(d, 0, 0, d, 0, 0); }
 addEventListener("resize", fit);
-function line(y, col, dash, w) { cx.setLineDash(dash); cx.strokeStyle = col; cx.lineWidth = w; cx.beginPath(); cx.moveTo(0, y); cx.lineTo(W, y); cx.stroke(); cx.setLineDash([]); cx.lineWidth = 1; }
-function tagAt(y, txt, buy) {
-  cx.font = "600 12px 'Chakra Petch',sans-serif"; cx.textAlign = "left";
-  const tw = cx.measureText(txt).width + 12; cx.fillStyle = buy ? "#2f7bff" : "#e6edf7"; cx.fillRect(4, y - 10, tw, 20); cx.fillStyle = buy ? "#fff" : "#000"; cx.fillText(txt, 10, y + 4);
+$("#reload").onclick = async () => { waitSince = performance.now(); try { await api("/api/chart", "POST", { sym: chart.key }); poll(); } catch (e) { $("#dmsg").textContent = e.message; } };
+function hline(y, col, dash, w) { cx.setLineDash(dash); cx.strokeStyle = col; cx.lineWidth = w; cx.beginPath(); cx.moveTo(0, y); cx.lineTo(W, y); cx.stroke(); cx.setLineDash([]); cx.lineWidth = 1; }
+function pill(y, txt, bg, fg) {
+  cx.font = "600 12px 'Instrument Sans',sans-serif"; cx.textAlign = "left";
+  const tw = cx.measureText(txt).width + 14; cx.fillStyle = bg; cx.beginPath(); cx.roundRect ? cx.roundRect(6, y - 10, tw, 20, 6) : cx.rect(6, y - 10, tw, 20); cx.fill();
+  cx.fillStyle = fg; cx.fillText(txt, 13, y + 4);
+}
+/* While prices load, ghost candles ripple in a travelling wave, like a kestrel hovering on the wind. */
+function drawWaiting(now) {
+  const n = 30, w = W / n, t = still ? 0 : now / 1000;
+  for (let i = 0; i < n; i++) {
+    const x = i * w + w / 2, wave = Math.sin(t * 1.5 - i * .42), crest = Math.max(0, Math.sin(t * 2.2 - i * .5));
+    const mid = H * (.5 + .13 * wave + .05 * Math.sin(t * .6 + i * .8)), body = 12 + 34 * Math.abs(Math.sin(t * 1.1 - i * .55 + .6)), wick = body * .5 + 10 + 14 * crest;
+    cx.globalAlpha = .16 + .5 * crest; cx.strokeStyle = cx.fillStyle = crest > .75 ? "#F2B84B" : "#7FA3C0";
+    cx.lineWidth = 1.5; cx.beginPath(); cx.moveTo(x, mid - wick); cx.lineTo(x, mid + wick); cx.stroke();
+    cx.fillRect(x - w * .3, mid - body / 2, w * .6, body);
+  }
+  cx.globalAlpha = 1;
+  const dots = still ? "..." : ".".repeat(1 + Math.floor(now / 400) % 3);
+  cx.fillStyle = "#F2EBDD"; cx.font = "600 15px 'Bricolage Grotesque',sans-serif"; cx.textAlign = "center"; cx.fillText("Loading live prices" + dots, W / 2, H * .5 + 98);
+  cx.fillStyle = "#8EA2B5"; cx.font = "13px 'Instrument Sans',sans-serif"; cx.fillText("Candles appear in a few seconds", W / 2, H * .5 + 118);
 }
 function draw(now) {
-  const cs = chart.candles, n = cs.length, mine = trades.filter(t => t.key === chart.key && t.entry), pend = pending.filter(o => o.key === chart.key);
+  const cs = chart.candles, n = cs.length, mine = trades.filter(t => t.key === chart.key && t.entry);
   cx.clearRect(0, 0, W, H);
-  cx.strokeStyle = "rgba(47,123,255,.1)"; cx.lineWidth = 1;
-  for (let y = 0; y < H; y += 44) { cx.beginPath(); cx.moveTo(0, y); cx.lineTo(W, y); cx.stroke(); }
+  cx.strokeStyle = "rgba(127,163,192,.09)"; cx.lineWidth = 1;
+  for (let y = 0; y < H; y += 48) { cx.beginPath(); cx.moveTo(0, y); cx.lineTo(W, y); cx.stroke(); }
+  $("#reload").hidden = !(n === 0 && performance.now() - waitSince > 15000);
   if (n) {
-    const extra = [...mine.map(t => t.entry), ...pend.map(o => o.price)];
-    const hi = Math.max(...cs.map(q => q[1]), ...extra), lo = Math.min(...cs.map(q => q[2]), ...extra), r = (hi - lo) || 1, w = W / n;
-    const Y = p => 28 + (hi - p) / r * (H - 56);
-    cs.forEach((q, i) => {
-      const x = i * w + w / 2, up = q[3] >= q[0];
-      cx.strokeStyle = cx.fillStyle = up ? "#2f7bff" : "#e6edf7";
-      cx.beginPath(); cx.moveTo(x, Y(q[1])); cx.lineTo(x, Y(q[2])); cx.stroke();
-      cx.globalAlpha = up ? 1 : .75;
-      cx.fillRect(x - w * .32, Y(Math.max(q[0], q[3])), w * .64, Math.max(1, Math.abs(Y(q[0]) - Y(q[3]))));
-      cx.globalAlpha = 1;
+    // ease the newest candle toward each new price so the chart keeps moving between updates
+    const L = cs[n - 1], key = chart.key + "|" + tfNow + "|" + n;
+    if (!smooth || smooth.key !== key) smooth = { key, c: L[3], h: L[1], l: L[2] };
+    smooth.c += (L[3] - smooth.c) * (still ? 1 : .14); smooth.h = Math.max(smooth.h, smooth.c, L[1]); smooth.l = Math.min(smooth.l, smooth.c, L[2]);
+    const view = cs.map((q, i) => i === n - 1 ? [q[0], smooth.h, smooth.l, smooth.c] : q);
+    const hiC = Math.max(...view.map(q => q[1])), loC = Math.min(...view.map(q => q[2])), span = hiC - loC || 1;
+    const lines = [];
+    mine.forEach(t => { [t.entry, t.stop, t.tp].forEach(v => { if (v && v < hiC + 2 * span && v > loC - 2 * span) lines.push(v); }); });
+    const hi = Math.max(hiC, ...lines), lo = Math.min(loC, ...lines), r = (hi - lo) || 1, w = W / n;
+    const Y = p => 30 + (hi - p) / r * (H - 60);
+    view.forEach((q, i) => {
+      const x = i * w + w / 2, up = q[3] >= q[0], col = up ? "#4FD1A5" : "#E4694A";
+      cx.strokeStyle = cx.fillStyle = col; cx.beginPath(); cx.moveTo(x, Y(q[1])); cx.lineTo(x, Y(q[2])); cx.stroke();
+      cx.fillRect(x - w * .32, Y(Math.max(q[0], q[3])), w * .64, Math.max(1.2, Math.abs(Y(q[0]) - Y(q[3]))));
     });
-    pend.forEach(o => { const buy = o.side === "buy", y = Y(o.price); line(y, buy ? "rgba(47,123,255,.8)" : "rgba(230,237,247,.8)", [1, 5], 1); tagAt(y, o.side.toUpperCase() + " " + o.type.toUpperCase(), buy); });
     mine.forEach(t => {
-      const buy = String(t.side).startsWith("buy"), y = Y(t.entry);
-      line(y, buy ? "#2f7bff" : "#e6edf7", [2, 5], 1.5); tagAt(y, (buy ? "BUY " : "SELL ") + t.lots + "  " + (t.pnl < 0 ? "−" : "+") + Math.abs(t.pnl).toFixed(2), buy);
+      const buy = String(t.side).startsWith("buy"), win = t.pnl >= 0;
+      if (t.tp && Y(t.tp) > 14 && Y(t.tp) < H - 6) { hline(Y(t.tp), "rgba(79,209,165,.7)", [2, 4], 1); pill(Y(t.tp), "Target", "rgba(79,209,165,.18)", "#4FD1A5"); }
+      if (t.stop && Y(t.stop) > 14 && Y(t.stop) < H - 6) { hline(Y(t.stop), "rgba(228,105,74,.75)", [2, 4], 1); pill(Y(t.stop), "Stop", "rgba(228,105,74,.18)", "#E4694A"); }
+      const y = Y(t.entry); hline(y, "rgba(242,235,221,.85)", [5, 4], 1.4);
+      pill(y, (buy ? "Buy " : "Sell ") + t.lots + "  " + (t.pnl < 0 ? "−" : "+") + Math.abs(t.pnl).toFixed(2), "#F2EBDD", win ? "#0B1620" : "#7a2a14");
     });
-    const last = cs[n - 1][3], y = Y(last);
-    line(y, "rgba(255,255,255,.55)", [4, 6], 1);
-    cx.fillStyle = "#fff"; cx.font = "600 12px 'Chakra Petch',sans-serif"; cx.textAlign = "right"; cx.fillText(price(last, chart.key), W - 6, y - 5);
-    if (!still) { cx.beginPath(); cx.arc((n - .5) * w, y, 3 + 2 * Math.sin(now / 250), 0, 7); cx.fillStyle = "#8ab4ff"; cx.fill(); }
-  } else line(H / 2, "rgba(47,123,255,.45)", [4, 7], 1);
-  cx.fillStyle = "#94a3b8"; cx.font = "13px 'Chakra Petch',sans-serif"; cx.textAlign = "left";
-  cx.fillText(n ? chart.pair + " · " + (TFL[tfNow] || tfNow) + " candles" : "Waiting for candles…", 10, 16);
-  if (!still) { const x = ((now / 2600) % 1) * (W + 80) - 40, g = cx.createLinearGradient(x - 70, 0, x, 0); g.addColorStop(0, "rgba(47,123,255,0)"); g.addColorStop(1, "rgba(47,123,255,.22)"); cx.fillStyle = g; cx.fillRect(x - 70, 0, 70, H); }
+    const y = Y(smooth.c), d = chart.digits;
+    hline(y, "rgba(242,184,75,.7)", [4, 5], 1);
+    cx.fillStyle = "#F2B84B"; cx.font = "600 12px 'Instrument Sans',sans-serif"; cx.textAlign = "right"; cx.fillText(nf(smooth.c, d), W - 6, y - 5);
+    if (!still) { cx.beginPath(); cx.arc((n - .5) * w, y, 3 + 2 * Math.sin(now / 250), 0, 7); cx.fillStyle = "#FFD27A"; cx.fill(); }
+  } else drawWaiting(now);
+  cx.fillStyle = "#8EA2B5"; cx.font = "13px 'Instrument Sans',sans-serif"; cx.textAlign = "left"; cx.fillText(chart.pair, 14, 20);
+  cx.textAlign = "right"; cx.fillText(TFL[tfNow] || tfNow, W - 14, 20);
   requestAnimationFrame(draw);
 }
 requestAnimationFrame(draw);
 
 /* ---- Render the account ---- */
 function render(s) {
-  tfNow = s.ctf || "M5"; trades = s.trades || []; pending = s.pending || [];
+  tfNow = s.ctf || "M5"; trades = s.trades || [];
   const list = s.symbols || []; if (!builtMenu && list.length) buildSymMenu(list);
   const byKey = {}; list.forEach(x => { byKey[x.key] = x; });
-  chart = { key: s.chart.key, name: s.chart.name, pair: s.chart.pair, candles: s.chart.candles || [], price: s.chart.price };
+  const c = s.chart; chart = { key: c.key, name: c.name, pair: c.pair, candles: c.candles || [], price: c.price, digits: c.digits || dp(c.key) };
+  if (chart.candles.length) waitSince = performance.now();
   const me = byKey[chart.key] || {};
-  $("#symName").textContent = chart.name; $("#tfBtn").textContent = (TFL[tfNow] || tfNow) + " ▾";
-  $("#c_name").textContent = chart.name; $("#c_pair").textContent = chart.pair; $("#c_px").textContent = price(chart.price, chart.key);
-  const tg2 = $("#c_tag"); tg2.textContent = me.bot ? "Bot on" + (me.dir ? " · " + me.dir : "") : "Bot off"; tg2.className = "tag" + (me.bot ? "" : " off");
+  $("#symName").textContent = chart.name; $("#tfName").textContent = TFL[tfNow] || tfNow;
+  $("#c_name").textContent = chart.name; $("#c_pair").textContent = chart.pair; $("#c_px").textContent = chart.price == null ? "—" : nf(chart.price, chart.digits);
+  const tg2 = $("#c_tag"); tg2.textContent = me.bot ? (me.sig ? "Bot " + me.sig.toLowerCase() : "Bot on") : "Bot off"; tg2.className = "tag" + (me.bot ? " on" : "");
   symMenu.querySelectorAll(".srow").forEach(r => {
     const x = byKey[r.dataset.key] || {}; r.classList.toggle("cur", r.dataset.key === chart.key);
-    r.querySelector(".sw").setAttribute("aria-pressed", String(!!x.bot)); r.querySelector(".dir").textContent = x.bot && x.dir ? x.dir : "";
+    r.querySelector(".sw").setAttribute("aria-pressed", String(!!x.bot));
+    const sg = r.querySelector(".sg"); sg.textContent = x.bot && x.sig ? x.sig : ""; sg.style.color = x.sig === "BUY" ? "var(--gain)" : x.sig === "SELL" ? "var(--loss)" : "var(--dim)";
   });
   tfMenu.querySelectorAll("button").forEach(b => b.classList.toggle("act", b.dataset.tf === tfNow));
   $("#info").textContent = s.info || "";
   $("#pers").textContent = s.persist ? "Keeps running after server restarts." : "Auto-resume after restarts is off (needs a Render disk and SERVER_SECRET).";
-  $("#dl_login").textContent = s.login; $("#dl_srv").textContent = s.server;
-  const cur = s.currency ? " " + s.currency : "";
-  if (typeof s.equity === "number") tween($("#eq"), s.equity, v => money(v) + cur);
+  $("#dl_login").textContent = "Account " + s.login;
+  if (typeof s.equity === "number") tween($("#eq"), s.equity, money);
+  const pnl = Number(s.pnl_today) || 0; tween($("#pnl"), pnl, signed); tint($("#pnl"), pnl);
   if (typeof s.balance === "number") tween($("#bal"), s.balance, money);
-  tween($("#pnl"), Number(s.pnl_today) || 0, signed);
+  const re = Number(s.realized) || 0; tween($("#real"), re, signed); tint($("#real"), re);
+  $("#wl").textContent = (s.wins || 0) + " won, " + (s.losses || 0) + " lost";
   $("#op").textContent = s.open_pairs ?? "—"; $("#pt").textContent = s.pairs_today ?? "—";
-  const used = Number(s.daily_loss_pct) || 0, max = Number(s.max_daily_loss_pct) || 0;
-  $("#dlp").textContent = used.toFixed(1) + "%" + (max ? " of " + max + "%" : "");
-  $("#dlbar").style.width = (max ? Math.min(100, used / max * 100) : 0) + "%";
-  $("#pill").className = "pill" + (s.running ? " on" : ""); $("#state").textContent = s.running ? "Trading" : "Paused";
+  $("#pill").className = "chip" + (s.running ? " run" : ""); $("#state").textContent = s.running ? "Running" : "Paused";
   const ul = $("#trades"); ul.replaceChildren();
-  if (!trades.length) { const li = document.createElement("li"); li.className = "empty"; li.textContent = "No open trades. The bot opens one when its signal appears."; ul.append(li); }
+  if (!trades.length) { const li = document.createElement("li"); li.className = "empty"; li.textContent = "No open paper trades. The bot opens one when its signal appears."; ul.append(li); }
   trades.forEach(t => {
     const li = document.createElement("li"), a = document.createElement("div"), b = document.createElement("span"),
-          c = document.createElement("strong"), d = document.createElement("small"), p = Number(t.pnl) || 0;
+          p = document.createElement("strong"), d = document.createElement("small"), v = Number(t.pnl) || 0, dg = dp(t.key);
     a.textContent = ((byKey[t.key] || {}).name || t.symbol) + " " + t.side + " " + t.lots;
-    b.className = "badge" + (t.state === "releasing" ? " rel" : t.state === "manual" ? " man" : ""); b.textContent = t.label || "Bot";
-    c.textContent = signed(p); d.textContent = "Open for " + Math.round(t.age_s || 0) + " seconds";
-    li.append(a, b, c, d); ul.append(li);
+    b.className = "badge"; b.textContent = t.label || "Paper";
+    p.textContent = signed(v); tint(p, v);
+    [["Open " + Math.round(t.age_s || 0) + " s"], ["Stop " + nf(t.stop, dg)], ["Target " + nf(t.tp, dg)]].forEach(x => { const sp = document.createElement("span"); sp.textContent = x[0]; d.append(sp); });
+    li.append(a, b, p, d); ul.append(li);
   });
   const lg = $("#log"), first = !seen.size;
   (s.log || []).slice(-30).forEach(e => {
@@ -371,12 +452,15 @@ async function act(path, ok) {
 }
 $("#start").onclick = () => act("/api/start", "Bot started.");
 $("#pause").onclick = () => act("/api/pause", "Bot paused.");
-let armed = false;
-$("#close").onclick = e => {
-  const b = e.currentTarget;
-  if (!armed) { armed = true; b.textContent = "Tap to confirm"; setTimeout(() => { armed = false; b.textContent = "Close all"; }, 3000); return; }
-  armed = false; b.textContent = "Close all"; act("/api/close-all", "Closing every open trade.");
-};
+function confirmBtn(el, label, ask, path, ok) {
+  let armed = false;
+  el.onclick = () => {
+    if (!armed) { armed = true; el.textContent = ask; el.classList.add("armed"); setTimeout(() => { armed = false; el.textContent = label; el.classList.remove("armed"); }, 3000); return; }
+    armed = false; el.textContent = label; el.classList.remove("armed"); act(path, ok);
+  };
+}
+confirmBtn($("#close"), "Close all", "Tap to confirm", "/api/close-all", "Closing every virtual trade.");
+confirmBtn($("#reset"), "Reset paper account", "Tap to confirm", "/api/reset", "Paper account reset.");
 $("#out").onclick = async () => {
   try { await api("/api/logout", "POST"); } catch (e) {}
   clearTimeout(timer); drop(); seen.clear(); view("vLogin"); msg("");
