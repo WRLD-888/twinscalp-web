@@ -100,6 +100,9 @@ button.go:hover{background:var(--gold2);border-color:var(--gold2)}
 .tag{font-size:12px;border:1px solid var(--line);color:var(--dim);border-radius:8px;padding:0 7px}
 .tag.on{color:var(--gold);border-color:rgba(242,184,75,.5)}
 .cwrap{position:relative}
+.zoom{display:flex;gap:8px;justify-content:flex-end;padding:8px 10px}
+.zoom button{padding:6px 16px}
+.cwrap.tall canvas{height:65vh}
 canvas{display:block;width:100%;height:290px;touch-action:pan-y;cursor:grab}
 #latest{position:absolute;right:10px;bottom:8px;padding:6px 12px;font-size:13px;background:#182C3B}
 #latest[hidden]{display:none}
@@ -198,6 +201,7 @@ ul{list-style:none;padding:0}
 
     <div class="card">
       <div class="ch"><b id="c_name">Gold</b><span class="pair" id="c_pair">XAU / USD</span><span class="tag" id="c_tag">Bot off</span><span class="px" id="c_px">—</span></div>
+      <div class="zoom"><button type="button" id="zout" aria-label="Zoom out">−</button><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="tall">Expand</button></div>
       <div class="cwrap">
         <canvas id="cv" aria-label="Live candlestick chart"></canvas>
         <button type="button" class="go" id="reload" hidden>Reload chart</button>
@@ -208,7 +212,7 @@ ul{list-style:none;padding:0}
     <div class="grid">
       <div><span class="lbl">Balance</span><b id="bal">—</b></div>
       <div><span class="lbl">Realized</span><b id="real">—</b><small id="wl"></small></div>
-      <div><span class="lbl">Open trades</span><b id="op">—</b></div>
+      <div><span class="lbl">Open trades</span><b id="op">—</b><small id="fl"></small></div>
       <div><span class="lbl">Opened today</span><b id="pt">—</b></div>
     </div>
     <div class="ctl">
@@ -309,7 +313,8 @@ function buildSymMenu(list) {
 
 /* ---- The chart ---- */
 /* Older candles and drag to scroll */
-const VIS = 80, histC = {}, histAt = {};
+let vis = 80;
+const pts = new Map(), histC = {}, histAt = {};
 let off = 0, histId = "", drag = null;
 async function loadHist(id) {
   if (Date.now() - (histAt[id] || 0) < 5000) return;
@@ -361,8 +366,8 @@ function drawWaiting(now) {
   cx.fillStyle = "#8EA2B5"; cx.font = "13px 'Instrument Sans',sans-serif"; cx.fillText("Candles appear in a few seconds", W / 2, H * .5 + 118);
 }
 function draw(now) {
-  off = Math.max(0, Math.min(off, chart.candles.length - VIS));
-  const end = chart.candles.length - Math.round(off), cs = chart.candles.slice(Math.max(0, end - VIS), end), n = cs.length, back = Math.round(off) > 0;
+  off = Math.max(0, Math.min(off, chart.candles.length - vis));
+  const end = chart.candles.length - Math.round(off), cs = chart.candles.slice(Math.max(0, end - vis), end), n = cs.length, back = Math.round(off) > 0;
   $("#latest").hidden = !back;
   const mine = trades.filter(t => t.key === chart.key && t.entry);
   cx.clearRect(0, 0, W, H);
@@ -390,7 +395,7 @@ function draw(now) {
       if (t.tp && Y(t.tp) > 14 && Y(t.tp) < H - 6) { hline(Y(t.tp), "rgba(79,209,165,.7)", [2, 4], 1); pill(Y(t.tp), "Target", "rgba(79,209,165,.18)", "#4FD1A5"); }
       if (t.stop && Y(t.stop) > 14 && Y(t.stop) < H - 6) { hline(Y(t.stop), "rgba(228,105,74,.75)", [2, 4], 1); pill(Y(t.stop), "Stop", "rgba(228,105,74,.18)", "#E4694A"); }
       const y = Y(t.entry); hline(y, "rgba(242,235,221,.85)", [5, 4], 1.4);
-      pill(y, (buy ? "Buy " : "Sell ") + t.lots + "  " + (t.pnl < 0 ? "−" : "+") + Math.abs(t.pnl).toFixed(2), "#F2EBDD", win ? "#0B1620" : "#7a2a14");
+      pill(y, (buy ? "Buy " : "Sell ") + t.lots + "  " + (t.pnl == null ? "P/L —" : signed(t.pnl)), "#F2EBDD", win ? "#0B1620" : "#7a2a14");
     });
     const y = Y(smooth.c), d = chart.digits;
     if (!back) {
@@ -404,9 +409,23 @@ function draw(now) {
   requestAnimationFrame(draw);
 }
 requestAnimationFrame(draw);
-cv.onpointerdown = e => { drag = { x: e.clientX, off }; cv.setPointerCapture(e.pointerId); };
-cv.onpointermove = e => { if (drag) off = Math.max(0, Math.min(chart.candles.length - VIS, drag.off + (e.clientX - drag.x) / (W / VIS))); };
-cv.onpointerup = cv.onpointercancel = () => { drag = null; };
+const zoom = v => { vis = Math.round(Math.max(20, Math.min(300, v))); };
+const gap = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
+let pinch = null;
+cv.onpointerdown = e => {
+  cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pts.size === 2) { pinch = { d: gap(), vis }; drag = null; } else drag = { x: e.clientX, off };
+};
+cv.onpointermove = e => {
+  if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pts.size === 2 && pinch) zoom(pinch.vis * pinch.d / gap());
+  else if (drag) off = Math.max(0, Math.min(chart.candles.length - vis, drag.off + (e.clientX - drag.x) / (W / vis)));
+};
+cv.onpointerup = cv.onpointercancel = e => { pts.delete(e.pointerId); pinch = null; drag = null; };
+cv.addEventListener("wheel", e => { e.preventDefault(); zoom(vis * (e.deltaY > 0 ? 1.15 : .87)); }, { passive: false });
+$("#zin").onclick = () => zoom(vis * .7);
+$("#zout").onclick = () => zoom(vis * 1.4);
+$("#tall").onclick = () => { const t = $(".cwrap").classList.toggle("tall"); $("#tall").textContent = t ? "Shrink" : "Expand"; fit(); };
 $("#latest").onclick = () => { off = 0; };
 
 /* ---- Render the account ---- */
@@ -436,7 +455,9 @@ function render(s) {
   if (typeof s.balance === "number") tween($("#bal"), s.balance, money);
   const re = Number(s.realized) || 0; tween($("#real"), re, signed); tint($("#real"), re);
   $("#wl").textContent = (s.wins || 0) + " won, " + (s.losses || 0) + " lost";
-  $("#op").textContent = s.open_pairs ?? "—"; $("#pt").textContent = s.pairs_today ?? "—";
+  $("#op").textContent = trades.length;
+  const known = trades.filter(t => t.pnl != null), total = known.reduce((a, t) => a + Number(t.pnl), 0);
+  $("#fl").textContent = known.length ? (total < 0 ? "Loss " : "Profit ") + signed(total) : ""; tint($("#fl"), total); $("#pt").textContent = s.pairs_today ?? "—";
   $("#pill").className = "chip" + (s.running ? " run" : ""); $("#state").textContent = s.running ? "Running" : "Paused";
   const ul = $("#trades"); ul.replaceChildren();
   if (!trades.length) { const li = document.createElement("li"); li.className = "empty"; li.textContent = "No open trades. The bot opens one when its signal appears."; ul.append(li); }
@@ -445,8 +466,8 @@ function render(s) {
           p = document.createElement("strong"), d = document.createElement("small"), v = Number(t.pnl) || 0, dg = dp(t.key);
     a.textContent = ((byKey[t.key] || {}).name || t.symbol) + " " + t.side + " " + t.lots;
     b.className = "badge"; b.textContent = t.label || "Trade";
-    p.textContent = signed(v); tint(p, v);
-    [["Open " + Math.round(t.age_s || 0) + " s"], ["Stop " + nf(t.stop, dg)], ["Target " + nf(t.tp, dg)]].forEach(x => { const sp = document.createElement("span"); sp.textContent = x[0]; d.append(sp); });
+    p.textContent = t.pnl == null ? "P/L —" : signed(v); tint(p, v);
+    [["Entry " + (t.entry ? nf(t.entry, dg) : "—")], ["Stop " + (t.stop ? nf(t.stop, dg) : "—")]].forEach(x => { const sp = document.createElement("span"); sp.textContent = x[0]; d.append(sp); });
     li.append(a, b, p, d); ul.append(li);
   });
   const lg = $("#log"), first = !seen.size;
