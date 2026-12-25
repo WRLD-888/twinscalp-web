@@ -100,7 +100,9 @@ button.go:hover{background:var(--gold2);border-color:var(--gold2)}
 .tag{font-size:12px;border:1px solid var(--line);color:var(--dim);border-radius:8px;padding:0 7px}
 .tag.on{color:var(--gold);border-color:rgba(242,184,75,.5)}
 .cwrap{position:relative}
-canvas{display:block;width:100%;height:290px}
+canvas{display:block;width:100%;height:290px;touch-action:pan-y;cursor:grab}
+#latest{position:absolute;right:10px;bottom:8px;padding:6px 12px;font-size:13px;background:#182C3B}
+#latest[hidden]{display:none}
 #reload{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);padding:9px 18px}
 .grid{display:grid;grid-template-columns:1fr 1fr;margin:16px 0 14px;border-top:1px solid var(--line)}
 .grid div{padding:13px 4px;border-bottom:1px solid var(--line)}
@@ -144,10 +146,10 @@ ul{list-style:none;padding:0}
         <path pathLength="1" d="M18.5 21.5L29 32" stroke="#F2EBDD" stroke-width="3" stroke-linecap="round" fill="none" opacity=".85"/>
       </svg>
       <div class="word">Kestrel</div>
-      <div class="sub">Paper trading engine</div>
+      <div class="sub">Trading engine</div>
     </div>
     <h2>Connect your Exness account</h2>
-    <p class="lead">Kestrel reads live prices from Exness and trades a virtual account. No orders are ever sent.</p>
+    <p class="lead">Kestrel reads live prices from Exness and can place real orders on your account when live trading is switched on at the server.</p>
     <form id="f" autocomplete="off">
       <div class="row"><label>Broker</label><select id="broker"></select></div>
       <div class="row left"><input id="acc" inputmode="numeric" pattern="[0-9]*" placeholder="Account number" required></div>
@@ -177,7 +179,7 @@ ul{list-style:none;padding:0}
         <div><div class="word">Kestrel</div><div class="sub" id="dl_login">—</div></div>
       </div>
       <div class="chips">
-        <span class="chip paper">Paper</span>
+        <span class="chip paper" id="mode">…</span>
         <span class="chip" id="pill"><span class="dot"></span><span id="state">Paused</span></span>
       </div>
     </div>
@@ -199,6 +201,7 @@ ul{list-style:none;padding:0}
       <div class="cwrap">
         <canvas id="cv" aria-label="Live candlestick chart"></canvas>
         <button type="button" class="go" id="reload" hidden>Reload chart</button>
+        <button type="button" id="latest" hidden>Latest ›</button>
       </div>
     </div>
 
@@ -215,13 +218,13 @@ ul{list-style:none;padding:0}
     </div>
     <div id="dmsg" role="status" aria-live="polite"></div>
     <div id="info" aria-live="polite"></div>
-    <h3>Open paper trades</h3>
+    <h3>Open trades</h3>
     <ul id="trades"><li class="empty">Nothing to show yet.</li></ul>
     <h3>Activity</h3>
     <ul id="log"></ul>
     <p class="note" id="pers"></p>
     <div class="foot">
-      <button id="reset" type="button">Reset paper account</button>
+      <button id="reset" type="button">Reset bot</button>
       <button id="out" type="button">Log out</button>
     </div>
   </section>
@@ -305,6 +308,30 @@ function buildSymMenu(list) {
 }
 
 /* ---- The chart ---- */
+/* Older candles and drag to scroll */
+const VIS = 80, histC = {}, histAt = {};
+let off = 0, histId = "", drag = null;
+async function loadHist(id) {
+  if (Date.now() - (histAt[id] || 0) < 5000) return;
+  histAt[id] = Date.now();
+  try {
+    const r = await api("/api/candles?limit=500"), got = r.key + "|" + r.tf;
+    if (!r.candles.length) return;
+    const old = histC[got];
+    if (old && got === histId && off > 0) { const last = old[old.length - 1][0]; off += r.candles.filter(x => x[0] > last).length; }
+    histC[got] = r.candles;
+  } catch (e) {}
+}
+function withHistory(live) {
+  const id = chart.key + "|" + tfNow;
+  if (id !== histId) { histId = id; off = 0; smooth = null; }
+  loadHist(id);
+  const rows = histC[id];
+  if (!rows || rows.length < live.length) return live;
+  const all = rows.map(x => x.slice(1)), L = live[live.length - 1];
+  if (L && all[all.length - 1][0] === L[0]) all[all.length - 1] = L;
+  return all;
+}
 let chart = { key: "xauusd", name: "Gold", pair: "XAU / USD", candles: [], price: null, digits: 2 }, trades = [], tfNow = "M5";
 let waitSince = performance.now(), smooth = null;
 const cv = $("#cv"), cx = cv.getContext("2d"), still = matchMedia("(prefers-reduced-motion:reduce)").matches;
@@ -334,16 +361,19 @@ function drawWaiting(now) {
   cx.fillStyle = "#8EA2B5"; cx.font = "13px 'Instrument Sans',sans-serif"; cx.fillText("Candles appear in a few seconds", W / 2, H * .5 + 118);
 }
 function draw(now) {
-  const cs = chart.candles, n = cs.length, mine = trades.filter(t => t.key === chart.key && t.entry);
+  off = Math.max(0, Math.min(off, chart.candles.length - VIS));
+  const end = chart.candles.length - Math.round(off), cs = chart.candles.slice(Math.max(0, end - VIS), end), n = cs.length, back = Math.round(off) > 0;
+  $("#latest").hidden = !back;
+  const mine = trades.filter(t => t.key === chart.key && t.entry);
   cx.clearRect(0, 0, W, H);
   cx.strokeStyle = "rgba(127,163,192,.09)"; cx.lineWidth = 1;
   for (let y = 0; y < H; y += 48) { cx.beginPath(); cx.moveTo(0, y); cx.lineTo(W, y); cx.stroke(); }
   $("#reload").hidden = !(n === 0 && performance.now() - waitSince > 15000);
   if (n) {
     // ease the newest candle toward each new price so the chart keeps moving between updates
-    const L = cs[n - 1], key = chart.key + "|" + tfNow + "|" + n;
+    const L = cs[n - 1], key = chart.key + "|" + tfNow + "|" + n + "|" + Math.round(off);
     if (!smooth || smooth.key !== key) smooth = { key, c: L[3], h: L[1], l: L[2] };
-    smooth.c += (L[3] - smooth.c) * (still ? 1 : .14); smooth.h = Math.max(smooth.h, smooth.c, L[1]); smooth.l = Math.min(smooth.l, smooth.c, L[2]);
+    smooth.c += (L[3] - smooth.c) * (still || back ? 1 : .14); smooth.h = Math.max(smooth.h, smooth.c, L[1]); smooth.l = Math.min(smooth.l, smooth.c, L[2]);
     const view = cs.map((q, i) => i === n - 1 ? [q[0], smooth.h, smooth.l, smooth.c] : q);
     const hiC = Math.max(...view.map(q => q[1])), loC = Math.min(...view.map(q => q[2])), span = hiC - loC || 1;
     const lines = [];
@@ -363,15 +393,21 @@ function draw(now) {
       pill(y, (buy ? "Buy " : "Sell ") + t.lots + "  " + (t.pnl < 0 ? "−" : "+") + Math.abs(t.pnl).toFixed(2), "#F2EBDD", win ? "#0B1620" : "#7a2a14");
     });
     const y = Y(smooth.c), d = chart.digits;
+    if (!back) {
     hline(y, "rgba(242,184,75,.7)", [4, 5], 1);
     cx.fillStyle = "#F2B84B"; cx.font = "600 12px 'Instrument Sans',sans-serif"; cx.textAlign = "right"; cx.fillText(nf(smooth.c, d), W - 6, y - 5);
     if (!still) { cx.beginPath(); cx.arc((n - .5) * w, y, 3 + 2 * Math.sin(now / 250), 0, 7); cx.fillStyle = "#FFD27A"; cx.fill(); }
+    }
   } else drawWaiting(now);
   cx.fillStyle = "#8EA2B5"; cx.font = "13px 'Instrument Sans',sans-serif"; cx.textAlign = "left"; cx.fillText(chart.pair, 14, 20);
   cx.textAlign = "right"; cx.fillText(TFL[tfNow] || tfNow, W - 14, 20);
   requestAnimationFrame(draw);
 }
 requestAnimationFrame(draw);
+cv.onpointerdown = e => { drag = { x: e.clientX, off }; cv.setPointerCapture(e.pointerId); };
+cv.onpointermove = e => { if (drag) off = Math.max(0, Math.min(chart.candles.length - VIS, drag.off + (e.clientX - drag.x) / (W / VIS))); };
+cv.onpointerup = cv.onpointercancel = () => { drag = null; };
+$("#latest").onclick = () => { off = 0; };
 
 /* ---- Render the account ---- */
 function render(s) {
@@ -379,6 +415,7 @@ function render(s) {
   const list = s.symbols || []; if (!builtMenu && list.length) buildSymMenu(list);
   const byKey = {}; list.forEach(x => { byKey[x.key] = x; });
   const c = s.chart; chart = { key: c.key, name: c.name, pair: c.pair, candles: c.candles || [], price: c.price, digits: c.digits || dp(c.key) };
+  chart.candles = withHistory(chart.candles);
   if (chart.candles.length) waitSince = performance.now();
   const me = byKey[chart.key] || {};
   $("#symName").textContent = chart.name; $("#tfName").textContent = TFL[tfNow] || tfNow;
@@ -390,6 +427,7 @@ function render(s) {
     const sg = r.querySelector(".sg"); sg.textContent = x.bot && x.sig ? x.sig : ""; sg.style.color = x.sig === "BUY" ? "var(--gain)" : x.sig === "SELL" ? "var(--loss)" : "var(--dim)";
   });
   tfMenu.querySelectorAll("button").forEach(b => b.classList.toggle("act", b.dataset.tf === tfNow));
+  $("#mode").textContent = s.trading_enabled ? "Live orders" : "Data only";
   $("#info").textContent = s.info || "";
   $("#pers").textContent = s.persist ? "Keeps running after server restarts." : "Auto-resume after restarts is off (needs a Render disk and SERVER_SECRET).";
   $("#dl_login").textContent = "Account " + s.login;
@@ -401,12 +439,12 @@ function render(s) {
   $("#op").textContent = s.open_pairs ?? "—"; $("#pt").textContent = s.pairs_today ?? "—";
   $("#pill").className = "chip" + (s.running ? " run" : ""); $("#state").textContent = s.running ? "Running" : "Paused";
   const ul = $("#trades"); ul.replaceChildren();
-  if (!trades.length) { const li = document.createElement("li"); li.className = "empty"; li.textContent = "No open paper trades. The bot opens one when its signal appears."; ul.append(li); }
+  if (!trades.length) { const li = document.createElement("li"); li.className = "empty"; li.textContent = "No open trades. The bot opens one when its signal appears."; ul.append(li); }
   trades.forEach(t => {
     const li = document.createElement("li"), a = document.createElement("div"), b = document.createElement("span"),
           p = document.createElement("strong"), d = document.createElement("small"), v = Number(t.pnl) || 0, dg = dp(t.key);
     a.textContent = ((byKey[t.key] || {}).name || t.symbol) + " " + t.side + " " + t.lots;
-    b.className = "badge"; b.textContent = t.label || "Paper";
+    b.className = "badge"; b.textContent = t.label || "Trade";
     p.textContent = signed(v); tint(p, v);
     [["Open " + Math.round(t.age_s || 0) + " s"], ["Stop " + nf(t.stop, dg)], ["Target " + nf(t.tp, dg)]].forEach(x => { const sp = document.createElement("span"); sp.textContent = x[0]; d.append(sp); });
     li.append(a, b, p, d); ul.append(li);
@@ -432,6 +470,7 @@ async function poll() {
     if (e.status === 401) { drop(); view("vLogin"); msg("Session ended. Please log in again.", true); return; }
     $("#dmsg").textContent = e.message; $("#wlink").textContent = e.message;
   }
+  clearTimeout(timer);
   timer = setTimeout(poll, 1000);
 }
 
@@ -459,8 +498,8 @@ function confirmBtn(el, label, ask, path, ok) {
     armed = false; el.textContent = label; el.classList.remove("armed"); act(path, ok);
   };
 }
-confirmBtn($("#close"), "Close all", "Tap to confirm", "/api/close-all", "Closing every virtual trade.");
-confirmBtn($("#reset"), "Reset paper account", "Tap to confirm", "/api/reset", "Paper account reset.");
+confirmBtn($("#close"), "Close all", "Tap to confirm", "/api/close-all", "Closing bot trades.");
+confirmBtn($("#reset"), "Reset bot", "Tap to confirm", "/api/reset", "Bot reset.");
 $("#out").onclick = async () => {
   try { await api("/api/logout", "POST"); } catch (e) {}
   clearTimeout(timer); drop(); seen.clear(); view("vLogin"); msg("");
