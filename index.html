@@ -447,6 +447,7 @@ function render(s) {
   });
   tfMenu.querySelectorAll("button").forEach(b => b.classList.toggle("act", b.dataset.tf === tfNow));
   $("#mode").textContent = s.trading_enabled ? "Live orders" : "Data only";
+  showCats(s);
   $("#info").textContent = s.info || "";
   $("#pers").textContent = s.persist ? "Keeps running after server restarts." : "Auto-resume after restarts is off (needs a Render disk and SERVER_SECRET).";
   $("#dl_login").textContent = "Account " + s.login;
@@ -480,6 +481,31 @@ function render(s) {
   while (lg.children.length > 40) lg.lastChild.remove();
 }
 
+let catNow = 0;
+function showCats(s) {
+  if (!s.categories) return;
+  let box = $("#cats");
+  if (!box) {
+    box = document.createElement("div"); box.id = "cats";
+    box.innerHTML = '<button type="button" id="catbtn" style="width:100%;margin:8px 0"></button><div id="catlist" hidden></div>';
+    $("#start").parentElement.before(box);
+    $("#catbtn").onclick = () => { $("#catlist").hidden = !$("#catlist").hidden; };
+  }
+  if (catNow === s.category) return;
+  catNow = s.category;
+  const cur = s.categories.find(c => c.id === catNow);
+  $("#catbtn").textContent = "Select category: " + cur.id + ". " + cur.name + " ▾";
+  $("#catlist").replaceChildren(...s.categories.map(c => {
+    const b = document.createElement("button"); b.type = "button";
+    b.style.cssText = "display:block;width:100%;margin:6px 0;text-align:left";
+    b.textContent = (c.id === catNow ? "✓ " : "") + c.id + ". " + c.name + " (" + c.desc + ")";
+    b.onclick = async () => {
+      try { const r = await api("/api/category", "POST", { cat: c.id }); $("#info").textContent = r.message; $("#catlist").hidden = true; poll(); }
+      catch (e) { $("#info").textContent = e.message; }
+    };
+    return b;
+  }));
+}
 async function poll() {
   clearTimeout(timer);
   try {
