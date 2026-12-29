@@ -494,11 +494,11 @@ function showCats(s) {
   if (catNow === s.category) return;
   catNow = s.category;
   const cur = s.categories.find(c => c.id === catNow);
-  $("#catbtn").textContent = "Select category: " + cur.id + ". " + cur.name + " ▾";
+  $("#catbtn").textContent = "Select category: " + cur.name + " ▾";
   $("#catlist").replaceChildren(...s.categories.map(c => {
     const b = document.createElement("button"); b.type = "button";
     b.style.cssText = "display:block;width:100%;margin:6px 0;text-align:left";
-    b.textContent = (c.id === catNow ? "✓ " : "") + c.id + ". " + c.name + " (" + c.desc + ")";
+    b.textContent = (c.id === catNow ? "✓ " : "") + c.name;
     b.onclick = async () => {
       try { const r = await api("/api/category", "POST", { cat: c.id }); $("#info").textContent = r.message; $("#catlist").hidden = true; poll(); }
       catch (e) { $("#info").textContent = e.message; }
