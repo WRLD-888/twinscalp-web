@@ -202,6 +202,7 @@ ul{list-style:none;padding:0}
     <div class="card">
       <div class="ch"><b id="c_name">Gold</b><span class="pair" id="c_pair">XAU / USD</span><span class="tag" id="c_tag">Bot off</span><span class="px" id="c_px">—</span></div>
       <div class="zoom"><button type="button" id="zout" aria-label="Zoom out">−</button><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="tall">Expand</button></div>
+      <div id="stratname" style="text-align:center;padding:6px 0;font-weight:700;color:#F2B84B"></div>
       <div class="cwrap">
         <canvas id="cv" aria-label="Live candlestick chart"></canvas>
         <button type="button" class="go" id="reload" hidden>Reload chart</button>
@@ -222,7 +223,8 @@ ul{list-style:none;padding:0}
     </div>
     <div id="dmsg" role="status" aria-live="polite"></div>
     <div id="info" aria-live="polite"></div>
-    <h3>Open trades</h3>
+    <div id="wl" style="margin:8px 0;line-height:1.7"></div>
+      <h3>Open trades</h3>
     <ul id="trades"><li class="empty">Nothing to show yet.</li></ul>
     <h3>Activity</h3>
     <ul id="log"></ul>
@@ -448,6 +450,16 @@ function render(s) {
   tfMenu.querySelectorAll("button").forEach(b => b.classList.toggle("act", b.dataset.tf === tfNow));
   $("#mode").textContent = s.trading_enabled ? "Live orders" : "Data only";
   showCats(s);
+  const cat = (s.categories || []).find(c => c.id === s.category);
+  $("#stratname").textContent = cat ? cat.name : "";
+  const open = (s.trades || []).filter(t => t.pnl != null), tally = s.tally || [0, 0, 0, 0];
+  const win = open.filter(t => t.pnl > 0), lose = open.filter(t => t.pnl < 0);
+  const sum = a => a.reduce((x, t) => x + Number(t.pnl), 0);
+  $("#wl").replaceChildren(...[["Open in profit", win.length, sum(win)], ["Open in loss", lose.length, sum(lose)],
+    ["Closed in profit today", tally[0], tally[1]], ["Closed in loss today", tally[2], tally[3]]].map(([label, n, v]) => {
+    const d = document.createElement("div"); d.textContent = label + ": " + n + (n ? " (" + signed(v) + ")" : "");
+    if (n) tint(d, v); return d;
+  }));
   $("#info").textContent = s.info || "";
   $("#pers").textContent = s.persist ? "Keeps running after server restarts." : "Auto-resume after restarts is off (needs a Render disk and SERVER_SECRET).";
   $("#dl_login").textContent = "Account " + s.login;
